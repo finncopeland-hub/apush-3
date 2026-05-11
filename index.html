@@ -1,0 +1,713 @@
+import { useMemo, useState } from 'react'
+
+const apushConnectionsSets = [
+  {
+    difficulty: 'Core Review',
+    groups: {
+      'Founding Documents': ['Declaration of Independence', 'Articles of Confederation', 'Constitution', 'Federalist Papers'],
+      'Early Political Parties': ['Federalists', 'Democratic-Republicans', 'Hamilton', 'Jefferson'],
+      'Market Revolution': ['Erie Canal', 'Lowell System', 'Cotton Gin', 'Telegraph'],
+      'Westward Expansion': ['Manifest Destiny', 'Mexican-American War', 'Oregon Trail', 'Treaty of Guadalupe Hidalgo']
+    }
+  },
+  {
+    difficulty: 'Mixed Eras',
+    groups: {
+      'Supreme Court Cases': ['Marbury v. Madison', 'Dred Scott v. Sandford', 'Plessy v. Ferguson', 'Brown v. Board'],
+      'Reform Movements': ['Abolitionism', 'Temperance', 'Women’s Suffrage', 'Second Great Awakening'],
+      'Cold War Policy': ['Truman Doctrine', 'Marshall Plan', 'NATO', 'Containment'],
+      'New Deal Programs': ['CCC', 'WPA', 'Social Security Act', 'FDIC']
+    }
+  },
+  {
+    difficulty: 'Exam Challenge',
+    groups: {
+      'Progressive Reformers': ['Upton Sinclair', 'Ida Tarbell', 'Jacob Riis', 'Jane Addams'],
+      'Civil Rights Milestones': ['Brown v. Board', 'Montgomery Bus Boycott', 'Freedom Rides', 'Civil Rights Act'],
+      'Sectional Conflict': ['Compromise of 1850', 'Kansas-Nebraska Act', 'Bleeding Kansas', 'Dred Scott Decision'],
+      'Imperialism & Foreign Policy': ['Open Door Policy', 'Spanish-American War', 'Roosevelt Corollary', 'Philippine-American War']
+    }
+  },
+  {
+    difficulty: 'Hard Mode',
+    groups: {
+      'Colonial Regions': ['New England Colonies', 'Middle Colonies', 'Chesapeake Colonies', 'Southern Colonies'],
+      'Economic Debates': ['Protective Tariff', 'National Bank', 'Internal Improvements', 'Free Silver'],
+      'Native American History': ['Pueblo Revolt', 'Proclamation of 1763', 'Indian Removal Act', 'Dawes Act'],
+      'Vietnam Era': ['Gulf of Tonkin Resolution', 'Tet Offensive', 'Vietnamization', 'Kent State']
+    }
+  }
+]
+
+const wordBank = [
+  { answer: 'TARIFF', clue: 'Trade tax', period: 'Periods 4–6' },
+  { answer: 'EMBARGO', clue: 'Trade ban', period: 'Period 4' },
+  { answer: 'FEDERAL', clue: 'National power', period: 'Period 3' },
+  { answer: 'SUFFRAGE', clue: 'Voting rights', period: 'Periods 4–7' },
+  { answer: 'NEWDEAL', clue: 'FDR programs', period: 'Period 7' },
+  { answer: 'CONTAIN', clue: 'Cold War strategy', period: 'Period 8' },
+  { answer: 'JACKSON', clue: 'Bank War president', period: 'Period 4' },
+  { answer: 'RECON', clue: 'Postwar rebuilding', period: 'Period 5' },
+  { answer: 'MONROE', clue: 'Doctrine president', period: 'Period 4' },
+  { answer: 'DAWES', clue: 'Assimilation act', period: 'Period 6' },
+  { answer: 'NATIVISM', clue: 'Anti-immigrant belief', period: 'Periods 4–7' },
+  { answer: 'TRUMAN', clue: 'Containment president', period: 'Period 8' }
+]
+
+const timelineRushEvents = [
+  'Louisiana Purchase',
+  'Missouri Compromise',
+  'Compromise of 1850',
+  'Civil War Begins',
+  'Reconstruction Ends',
+  'Spanish-American War',
+  'New Deal',
+  'Brown v. Board',
+  'Vietnam War'
+]
+
+const quoteRushBank = [
+  {
+    quote: 'The only thing we have to fear is fear itself.',
+    answer: 'Franklin Roosevelt',
+    options: ['Franklin Roosevelt', 'Theodore Roosevelt', 'Woodrow Wilson', 'Harry Truman']
+  },
+  {
+    quote: 'Speak softly and carry a big stick.',
+    answer: 'Theodore Roosevelt',
+    options: ['Andrew Jackson', 'Theodore Roosevelt', 'Dwight Eisenhower', 'John Adams']
+  },
+  {
+    quote: 'A house divided against itself cannot stand.',
+    answer: 'Abraham Lincoln',
+    options: ['Frederick Douglass', 'Thomas Jefferson', 'Abraham Lincoln', 'Ulysses Grant']
+  }
+]
+
+const mcqBank = [
+  {
+    stimulus: 'Many late-1800s farmers argued railroads and banks unfairly hurt rural Americans.',
+    question: 'Which movement most directly reflected this concern?',
+    choices: ['Populist Movement', 'Great Society', 'Second Great Awakening', 'Lost Generation'],
+    answer: 'Populist Movement',
+    explanation: 'The Populists focused heavily on railroad regulation and monetary reform.'
+  },
+  {
+    stimulus: 'The federal government increased overseas involvement in the late 1800s.',
+    question: 'Which event best supports this statement?',
+    choices: ['Spanish-American War', 'Whiskey Rebellion', 'Shays Rebellion', 'Seneca Falls Convention'],
+    answer: 'Spanish-American War',
+    explanation: 'The war marked major American expansion overseas.'
+  }
+]
+
+const memeFeed = [
+  {
+    title: 'Hamilton defending the national bank',
+    caption: 'When someone says the Constitution does not mention a bank but you already found the elastic clause.',
+    tag: 'Period 3',
+    emoji: '🏦'
+  },
+  {
+    title: 'Jackson vs. the Bank',
+    caption: 'POV: You are the Second Bank of the United States and Andrew Jackson just logged on.',
+    tag: 'Period 4',
+    emoji: '💥'
+  },
+  {
+    title: 'Manifest Destiny energy',
+    caption: 'When the map keeps getting bigger and the sectional tension does too.',
+    tag: 'Period 5',
+    emoji: '🗺️'
+  },
+  {
+    title: 'Progressive muckrakers',
+    caption: 'Me exposing corruption after reading one suspicious meatpacking report.',
+    tag: 'Period 7',
+    emoji: '📰'
+  },
+  {
+    title: 'Cold War containment',
+    caption: 'Trying to stop communism from spreading like it is a group project problem.',
+    tag: 'Period 8',
+    emoji: '🧊'
+  }
+]
+
+function shuffle(items) {
+  return [...items].sort(() => Math.random() - 0.5)
+}
+
+function pickRandom(items) {
+  return items[Math.floor(Math.random() * items.length)]
+}
+
+function APUSHConnectionsGame({ onComplete }) {
+  const [puzzleNumber, setPuzzleNumber] = useState(0)
+  const [currentSet, setCurrentSet] = useState(() => pickRandom(apushConnectionsSets))
+  const allCards = useMemo(() => shuffle(Object.values(currentSet.groups).flat()), [currentSet, puzzleNumber])
+  const [selected, setSelected] = useState([])
+  const [solved, setSolved] = useState([])
+  const [message, setMessage] = useState('Select four related terms. The categories are hidden.')
+  const [mistakes, setMistakes] = useState(0)
+
+  const solvedTerms = solved.flatMap((groupName) => currentSet.groups[groupName])
+  const isComplete = solved.length === 4
+
+  function toggleCard(card) {
+    if (solvedTerms.includes(card) || isComplete) return
+    if (selected.includes(card)) {
+      setSelected(selected.filter((item) => item !== card))
+      return
+    }
+    if (selected.length < 4) setSelected([...selected, card])
+  }
+
+  function submitGuess() {
+    if (selected.length !== 4) {
+      setMessage('Pick exactly four terms.')
+      return
+    }
+
+    const matchedGroup = Object.entries(currentSet.groups).find(([, terms]) =>
+      selected.every((term) => terms.includes(term))
+    )
+
+    if (matchedGroup) {
+      const groupName = matchedGroup[0]
+      const nextSolved = [...solved, groupName]
+      setSolved(nextSolved)
+      setSelected([])
+      setMessage(nextSolved.length === 4 ? 'Perfect. Puzzle complete!' : `Correct: ${groupName}`)
+      if (nextSolved.length === 4) onComplete('connections')
+    } else {
+      setMistakes(mistakes + 1)
+      setMessage('Not quite. Look for a shared era, theme, cause, effect, person, policy, or court case.')
+    }
+  }
+
+  function newPuzzle() {
+    setCurrentSet(pickRandom(apushConnectionsSets))
+    setPuzzleNumber(puzzleNumber + 1)
+    setSelected([])
+    setSolved([])
+    setMistakes(0)
+    setMessage('Select four related terms. The categories are hidden.')
+  }
+
+  return (
+    <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-3xl font-black">APUSH Connections</h2>
+          <p className="text-stone-500 mt-1">No period selector. Every new puzzle mixes APUSH people, policies, events, movements, court cases, and themes.</p>
+        </div>
+
+        <div className="rounded-2xl bg-stone-100 border border-stone-300 px-4 py-3 text-sm font-bold">
+          {currentSet.difficulty} · Mistakes: {mistakes}
+        </div>
+      </div>
+
+      <div className="space-y-3 mb-5">
+        {solved.map((groupName) => (
+          <div key={groupName} className="rounded-2xl bg-green-100 border border-green-300 p-4">
+            <div className="font-black text-green-900">{groupName}</div>
+            <div className="text-green-800 text-sm mt-1">{currentSet.groups[groupName].join(', ')}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {allCards
+          .filter((card) => !solvedTerms.includes(card))
+          .map((card) => (
+            <button
+              key={card}
+              onClick={() => toggleCard(card)}
+              className={`min-h-24 rounded-2xl border p-3 text-sm md:text-base font-bold transition ${
+                selected.includes(card)
+                  ? 'bg-stone-900 text-white border-stone-900 scale-[1.02]'
+                  : 'bg-stone-100 border-stone-300 hover:bg-stone-200'
+              }`}
+            >
+              {card}
+            </button>
+          ))}
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-6">
+        <p className="font-medium text-stone-700">{message}</p>
+
+        <div className="flex gap-3">
+          <button onClick={submitGuess} className="bg-stone-900 text-white px-5 py-3 rounded-2xl font-bold hover:bg-red-600 transition">
+            Submit
+          </button>
+          <button onClick={newPuzzle} className="border border-stone-300 px-5 py-3 rounded-2xl font-bold hover:bg-stone-100 transition">
+            New Puzzle
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function APUSHWordGame({ onComplete }) {
+  const [puzzle, setPuzzle] = useState(() => pickRandom(wordBank))
+  const [currentGuess, setCurrentGuess] = useState(Array(puzzle.answer.length).fill(''))
+  const [guesses, setGuesses] = useState([])
+  const [message, setMessage] = useState('Guess the APUSH term.')
+  const maxGuesses = 6
+  const finished = guesses.includes(puzzle.answer) || guesses.length >= maxGuesses
+
+  function checkLetter(letter, index) {
+    if (puzzle.answer[index] === letter) return 'bg-green-500 text-white border-green-500'
+    if (puzzle.answer.includes(letter)) return 'bg-yellow-400 text-stone-900 border-yellow-400'
+    return 'bg-stone-400 text-white border-stone-400'
+  }
+
+  function updateLetter(value, index) {
+    const clean = value.toUpperCase().replace(/[^A-Z]/g, '')
+    const next = [...currentGuess]
+    next[index] = clean.slice(-1)
+    setCurrentGuess(next)
+
+    if (clean && index < puzzle.answer.length - 1) {
+      const nextInput = document.getElementById(`letter-${index + 1}`)
+      if (nextInput) nextInput.focus()
+    }
+  }
+
+  function submitGuess() {
+    if (finished) return
+
+    const cleanGuess = currentGuess.join('')
+
+    if (cleanGuess.length !== puzzle.answer.length || currentGuess.includes('')) {
+      setMessage(`Enter a ${puzzle.answer.length}-letter APUSH term.`)
+      return
+    }
+
+    const nextGuesses = [...guesses, cleanGuess]
+    setGuesses(nextGuesses)
+    setCurrentGuess(Array(puzzle.answer.length).fill(''))
+
+    if (cleanGuess === puzzle.answer) {
+      setMessage('Correct! You got the APUSH term.')
+      onComplete('word')
+    } else if (nextGuesses.length >= maxGuesses) {
+      setMessage(`Game over. The answer was ${puzzle.answer}.`)
+    } else {
+      setMessage('Keep going. Green = right spot, yellow = wrong spot.')
+    }
+  }
+
+  function newWord() {
+    const nextPuzzle = pickRandom(wordBank)
+    setPuzzle(nextPuzzle)
+    setCurrentGuess(Array(nextPuzzle.answer.length).fill(''))
+    setGuesses([])
+    setMessage('Guess the APUSH term.')
+  }
+
+  return (
+    <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-3xl font-black">APUSH Word Guess</h2>
+          <p className="text-stone-500 mt-1">A Wordle-style review game that regenerates with a new APUSH term.</p>
+        </div>
+        <div className="rounded-2xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm font-bold text-blue-900">
+          {puzzle.period}
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 mb-6">
+        <div className="text-sm uppercase tracking-widest text-amber-700 font-black mb-2">Hard Clue</div>
+        <p className="text-stone-800 font-medium">{puzzle.clue}</p>
+      </div>
+
+      <div className="space-y-3 mb-6">
+        {Array.from({ length: maxGuesses }).map((_, rowIndex) => {
+          const rowGuess = guesses[rowIndex] || ''
+          return (
+            <div key={rowIndex} className="flex justify-center gap-2">
+              {Array.from({ length: puzzle.answer.length }).map((_, letterIndex) => {
+                const letter = rowGuess[letterIndex] || ''
+                const filledClass = letter ? checkLetter(letter, letterIndex) : 'bg-stone-100 border-stone-300'
+                return (
+                  <div
+                    key={letterIndex}
+                    className={`w-10 h-10 md:w-12 md:h-12 rounded-xl border-2 flex items-center justify-center font-black text-base md:text-lg ${filledClass}`}
+                  >
+                    {letter}
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="flex justify-center gap-2 mb-6 flex-wrap">
+        {currentGuess.map((letter, index) => (
+          <input
+            key={index}
+            id={`letter-${index}`}
+            value={letter}
+            onChange={(event) => updateLetter(event.target.value, index)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') submitGuess()
+              if (event.key === 'Backspace' && !currentGuess[index] && index > 0) {
+                const prevInput = document.getElementById(`letter-${index - 1}`)
+                if (prevInput) prevInput.focus()
+              }
+            }}
+            maxLength={1}
+            className="w-12 h-12 md:w-14 md:h-14 rounded-xl border-2 border-stone-300 bg-white text-center text-xl font-black uppercase outline-none focus:border-stone-900"
+          />
+        ))}
+      </div>
+
+      <div className="flex gap-3">
+        <button onClick={submitGuess} className="bg-stone-900 text-white px-6 py-4 rounded-2xl font-bold hover:bg-red-600 transition">
+          Guess
+        </button>
+        <button onClick={newWord} className="border border-stone-300 px-6 py-4 rounded-2xl font-bold hover:bg-stone-100 transition">
+          New Word
+        </button>
+      </div>
+
+      <p className="mt-4 font-medium text-stone-700">{message}</p>
+    </div>
+  )
+}
+
+function TimelineRushGame({ onComplete }) {
+  const [events, setEvents] = useState(() => shuffle(timelineRushEvents).slice(0, 4))
+  const correctOrder = [...events].sort((a, b) => timelineRushEvents.indexOf(a) - timelineRushEvents.indexOf(b))
+  const [message, setMessage] = useState('Arrange the events from earliest to latest.')
+
+  function shuffleTimeline() {
+    setEvents(shuffle(events))
+  }
+
+  function checkTimeline() {
+    const correct = JSON.stringify(events) === JSON.stringify(correctOrder)
+    setMessage(correct ? 'Correct timeline!' : 'Not quite — try again.')
+    if (correct) onComplete('timeline')
+  }
+
+  return (
+    <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+      <h2 className="text-3xl font-black mb-2">Timeline Rush</h2>
+      <p className="text-stone-500 mb-6">Race to put APUSH events in chronological order.</p>
+
+      <div className="space-y-3 mb-6">
+        {events.map((event) => (
+          <div key={event} className="rounded-2xl bg-stone-100 border border-stone-300 p-4 font-bold">
+            {event}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-3">
+        <button onClick={shuffleTimeline} className="bg-stone-900 text-white px-5 py-3 rounded-2xl font-bold hover:bg-red-600 transition">
+          Shuffle
+        </button>
+        <button onClick={checkTimeline} className="border border-stone-300 px-5 py-3 rounded-2xl font-bold hover:bg-stone-100 transition">
+          Check Order
+        </button>
+      </div>
+
+      <p className="mt-4 font-medium text-stone-700">{message}</p>
+    </div>
+  )
+}
+
+function QuoteRushGame({ onComplete }) {
+  const [quote, setQuote] = useState(() => pickRandom(quoteRushBank))
+  const [answered, setAnswered] = useState(false)
+  const [picked, setPicked] = useState('')
+
+  function choose(option) {
+    if (answered) return
+    setPicked(option)
+    setAnswered(true)
+    if (option === quote.answer) onComplete('quote')
+  }
+
+  function nextQuote() {
+    setQuote(pickRandom(quoteRushBank))
+    setAnswered(false)
+    setPicked('')
+  }
+
+  return (
+    <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+      <h2 className="text-3xl font-black mb-2">Quote Rush</h2>
+      <p className="text-stone-500 mb-6">Guess the historical figure behind the famous APUSH quote.</p>
+
+      <div className="rounded-2xl bg-stone-100 border border-stone-300 p-6 text-2xl font-black italic mb-6">
+        “{quote.quote}”
+      </div>
+
+      <div className="space-y-3">
+        {quote.options.map((option) => {
+          const correct = answered && option === quote.answer
+          const wrong = answered && picked === option && option !== quote.answer
+          return (
+            <button
+              key={option}
+              onClick={() => choose(option)}
+              className={`w-full text-left rounded-2xl border p-4 font-bold transition ${correct ? 'bg-green-100 border-green-400' : wrong ? 'bg-red-100 border-red-300' : 'bg-stone-50 border-stone-300 hover:bg-stone-100'}`}
+            >
+              {option}
+            </button>
+          )
+        })}
+      </div>
+
+      <button onClick={nextQuote} className="mt-6 bg-stone-900 text-white px-5 py-3 rounded-2xl font-bold hover:bg-red-600 transition">
+        New Quote
+      </button>
+    </div>
+  )
+}
+
+function APUSHMemeFeed() {
+  return (
+    <section className="mt-14 bg-stone-950 rounded-3xl border border-stone-800 p-6 md:p-8 shadow-xl text-white">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+        <div>
+          <div className="text-sm uppercase tracking-widest text-red-300 font-black mb-2">APUSH Meme Scroll</div>
+          <h2 className="text-4xl font-black">Vertical Meme Feed</h2>
+          <p className="text-stone-300 mt-2">A reels-style page for quick APUSH meme review. Swap these cards for real short videos later.</p>
+        </div>
+        <div className="rounded-full bg-white/10 border border-white/20 px-4 py-2 text-sm font-bold">
+          APUSH memes only
+        </div>
+      </div>
+
+      <div className="h-[720px] overflow-y-scroll snap-y snap-mandatory rounded-3xl bg-black border border-stone-800">
+        {memeFeed.map((meme, index) => (
+          <div key={meme.title} className="relative h-[720px] snap-start flex items-center justify-center border-b border-stone-800">
+            <div className="absolute inset-0 bg-gradient-to-br from-stone-900 via-stone-950 to-red-950"></div>
+
+            <div className="relative w-full max-w-sm mx-auto h-[640px] rounded-[2rem] border border-white/20 bg-white/10 backdrop-blur-md shadow-2xl p-6 flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <div className="rounded() {
+  const [completedGames, setCompletedGames] = useState([])
+  const dailyGoal = 3
+
+  function markComplete(game) {
+    if (!completedGames.includes(game)) setCompletedGames([...completedGames, game])
+  }
+
+  const progressPercent = Math.min(100, Math.round((completedGames.length / dailyGoal) * 100))
+
+  const games = [
+    {
+      title: 'APUSH Connections',
+      description: 'Group mixed APUSH terms by hidden categories across every period and theme.',
+      color: 'from-red-500 to-orange-400',
+      icon: '🧩'
+    },
+    {
+      title: 'APUSH Word Guess',
+      description: 'Use clues and letter feedback to guess key APUSH vocabulary terms.',
+      color: 'from-blue-500 to-cyan-400',
+      icon: '🔤'
+    },
+    {
+      title: 'Timeline Rush',
+      description: 'Race to organize APUSH events in the correct historical order.',
+      color: 'from-purple-500 to-pink-400',
+      icon: '⏳'
+    },
+    {
+      title: 'Quote Rush',
+      description: 'Identify famous historical figures from iconic APUSH quotes.',
+      color: 'from-green-500 to-emerald-400',
+      icon: '💬'
+    }
+  ]
+
+  return (
+    <div className="min-h-screen bg-stone-100 text-stone-900 font-sans">
+      <header className="border-b border-stone-300 bg-white sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-black tracking-tight">Liberty Learner</h1>
+            <p className="text-sm text-stone-500 mt-1">APUSH Games, Goals & Exam Skills Practice</p>
+          </div>
+
+          <nav className="hidden md:flex gap-6 text-sm font-medium">
+            <button className="hover:text-red-600 transition">Study Goal</button>
+            <button className="hover:text-red-600 transition">Games</button>
+            <button className="hover:text-red-600 transition">Progress</button>
+            <button className="hover:text-red-600 transition">Review Packs</button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6 py-10">
+        <section className="grid lg:grid-cols-3 gap-8 items-stretch">
+          <div className="lg:col-span-2 bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+            <h2 className="text-4xl font-black mb-3">Liberty Learner</h2>
+            <p className="text-stone-600 text-lg leading-relaxed mb-6">
+              APUSH game hub with replayable study games, practice multiple choice questions, and writing help tools.
+            </p>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="rounded-2xl bg-stone-100 p-5 border border-stone-200">
+                <div className="text-3xl mb-2">🎮</div>
+                <h3 className="font-black text-xl mb-2">Games</h3>
+                <p className="text-stone-600">Connections, Word Guess, Timeline Rush, and Quote Rush.</p>
+              </div>
+
+              <div className="rounded-2xl bg-stone-100 p-5 border border-stone-200">
+                <div className="text-3xl mb-2">📝</div>
+                <h3 className="font-black text-xl mb-2">Practice & Writing</h3>
+                <p className="text-stone-600">MCQs, DBQ planning, SAQ support, and thesis help.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-stone-900 to-stone-700 text-white rounded-3xl shadow-xl p-8 flex flex-col justify-between">
+            <div>
+              <div className="text-sm uppercase tracking-widest text-stone-300 mb-2">
+                Today’s Study Goal
+              </div>
+
+              <h2 className="text-5xl font-black mb-3">{completedGames.length}/{dailyGoal}</h2>
+
+              <p className="text-stone-300 leading-relaxed mb-6">
+                Complete three different activities today. Games regenerate, so you can keep practicing beyond the goal.
+              </p>
+
+              <div className="h-4 bg-stone-700 rounded-full overflow-hidden mb-5">
+                <div className="h-full bg-red-400 rounded-full transition-all" style={{ width: `${progressPercent}%` }}></div>
+              </div>
+
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between"><span>Connections</span><span>{completedGames.includes('connections') ? 'Done' : 'Open'}</span></div>
+                <div className="flex justify-between"><span>Word Guess</span><span>{completedGames.includes('word') ? 'Done' : 'Open'}</span></div>
+                <div className="flex justify-between"><span>Timeline Rush</span><span>{completedGames.includes('timeline') ? 'Done' : 'Open'}</span></div>
+                <div className="flex justify-between"><span>Quote Rush</span><span>{completedGames.includes('quote') ? 'Done' : 'Open'}</span></div>
+              </div>
+                <div className="flex justify-between"><span>Connections</span><span>{completedGames.includes('connections') ? 'Done' : 'Open'}</span></div>
+                <div className="flex justify-between"><span>Word Guess</span><span>{completedGames.includes('word') ? 'Done' : 'Open'}</span></div>
+              </div>
+            </div>
+
+            <button className="mt-8 bg-white text-stone-900 font-bold py-4 rounded-2xl hover:scale-[1.02] transition-transform">
+              {completedGames.length >= dailyGoal ? 'Goal Complete' : 'Keep Studying'}
+            </button>
+          </div>
+        </section>
+
+        <section className="mt-14">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-3xl font-black">Game Modes</h2>
+              <p className="text-stone-500 mt-1">Not just daily puzzles — every mode can generate fresh review practice.</p>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
+            {games.map((game) => (
+              <div
+                key={game.title}
+                className="group bg-white rounded-3xl overflow-hidden shadow-lg border border-stone-200 hover:-translate-y-1 transition-transform"
+              >
+                <div className={`h-36 bg-gradient-to-br ${game.color} p-6 flex items-start justify-between`}>
+                  <span className="text-5xl">{game.icon}</span>
+                  <div className="bg-white/20 backdrop-blur-md rounded-full px-3 py-1 text-sm font-semibold text-white">
+                    Play
+                  </div>
+                </div>
+
+                <div className="p-6">
+                  <h3 className="text-2xl font-bold mb-3 group-hover:text-red-600 transition">
+                    {game.title}
+                  </h3>
+
+                  <p className="text-stone-600 leading-relaxed">
+                    {game.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-14 grid xl:grid-cols-2 gap-8">
+          <APUSHConnectionsGame onComplete={markComplete} />
+          <APUSHWordGame onComplete={markComplete} />
+          <TimelineRushGame onComplete={markComplete} />
+          <QuoteRushGame onComplete={markComplete} />
+        </section>
+
+        <section className="mt-14 grid lg:grid-cols-2 gap-8">
+          <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+            <h2 className="text-3xl font-black mb-4">Practice MCQ Page</h2>
+            <p className="text-stone-600 leading-relaxed mb-6">
+              Full AP-style multiple choice practice with stimuli, timers, explanations, score tracking, and mixed-unit review.
+            </p>
+
+            <div className="space-y-4">
+              {mcqBank.map((mcq) => (
+                <div key={mcq.question} className="rounded-2xl bg-stone-50 border border-stone-200 p-5">
+                  <div className="text-sm uppercase tracking-wider text-stone-500 mb-2">Stimulus</div>
+                  <p className="font-medium mb-4">{mcq.stimulus}</p>
+                  <h3 className="font-black text-lg">{mcq.question}</h3>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+            <h2 className="text-3xl font-black mb-4">Writing Help Page</h2>
+            <p className="text-stone-600 leading-relaxed mb-6">
+              Tools for DBQs, LEQs, and SAQs with thesis builders, contextualization help, evidence planning, and rubric checklists.
+            </p>
+
+            <div className="grid gap-4">
+              {[
+                ['DBQ Builder', 'Practice sourcing documents and organizing evidence.'],
+                ['Thesis Trainer', 'Generate stronger APUSH thesis statements.'],
+                ['Contextualization Coach', 'Connect events to broader historical trends.'],
+                ['Evidence Bank', 'Quick review of examples for every APUSH period.']
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-2xl bg-stone-50 border border-stone-200 p-5">
+                  <h3 className="font-black text-lg mb-2">{title}</h3>
+                  <p className="text-stone-600">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-14 bg-white rounded-3xl border border-stone-200 p-8 shadow-lg">
+          <h2 className="text-3xl font-black mb-4">Deeper APUSH Review System</h2>
+          <p className="text-stone-600 leading-relaxed mb-6">
+            The site now supports mixed-era practice, hidden categories, regenerating questions, vocabulary clues, exam skills, and a daily study target without locking the games to one daily puzzle.
+          </p>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {[
+              ['Historical Thinking Skills', 'Causation, comparison, continuity/change, contextualization, and sourcing.'],
+              ['Content Categories', 'People, documents, laws, court cases, wars, reform movements, parties, and foreign policy.'],
+              ['Study Loop', 'Play a few games, get feedback, generate a fresh puzzle, and keep building recall.']
+            ].map(([title, text]) => (
+              <div key={title} className="rounded-2xl bg-stone-50 border border-stone-200 p-5">
+                <h3 className="font-black text-lg mb-2">{title}</h3>
+                <p className="text-stone-600">{text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}
